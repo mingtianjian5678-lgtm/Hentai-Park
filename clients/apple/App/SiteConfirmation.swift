@@ -24,6 +24,16 @@ func siteMessage(_ error: Error) -> String {
   }
 }
 
+// 站点整体不可达（域名被污染或出口被阻断）时补一句可操作提示，避免只显示「网络连接失败」。
+func siteHint(_ error: Error) -> String? {
+  switch error {
+  case SourceFailure.Network, SourceFailure.Connection, SourceFailure.Dns,
+    SourceFailure.Timeout, SourceFailure.ReceiveTimeout:
+    return "该站点在中国大陆可能需要开启 VPN 或配置代理，请检查网络，或请再等待一段时间"
+  default: return nil
+  }
+}
+
 @MainActor final class SitePrompt: ObservableObject {
   struct Visit: Identifiable {
     let id: UUID
