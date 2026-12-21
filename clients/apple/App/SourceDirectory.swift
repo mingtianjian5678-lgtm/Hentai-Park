@@ -891,6 +891,7 @@ enum SourceResultsMerge {
   @State private var scrollToTopToken = 0
   @State private var revealBlocked = false
   @State private var problem: String?
+  @State private var problemHint: String?
   @State private var attempt = 0
   @State private var delivered: Int?
   @StateObject private var prompt = SitePrompt()
@@ -1135,6 +1136,10 @@ enum SourceResultsMerge {
           if let problem {
             VStack(spacing: 10) {
               Text(tr(problem)).foregroundStyle(.secondary)
+              if let problemHint {
+                Text(tr(problemHint)).font(.caption).foregroundStyle(.secondary)
+                  .multilineTextAlignment(.center)
+              }
               if problem == "这个站点需要登录后才能浏览" {
                 Button(tr("去登录")) { showLogin = true }.buttonStyle(ParkPrimaryPillButtonStyle())
               }
@@ -1203,6 +1208,7 @@ enum SourceResultsMerge {
       if delivered == attempt { return }
       loading = true
       problem = nil
+      problemHint = nil
       do {
         var requestKeyword = keyword
         var requestFilterSearch = filterSearch
@@ -1291,7 +1297,7 @@ enum SourceResultsMerge {
         next = result.hasNext
         if next && emptyPages >= 4 { paused = true }
         delivered = attempt
-      } catch { if !Task.isCancelled && self.attempt == attempt { problem = siteMessage(error) } }
+      } catch { if !Task.isCancelled && self.attempt == attempt { problem = siteMessage(error); problemHint = siteHint(error) } }
       if !Task.isCancelled && self.attempt == attempt { loading = false }
     }.siteConfirmation(prompt, tr: tr)
     .sheet(isPresented: $showShorts) {
@@ -1373,7 +1379,7 @@ enum SourceResultsMerge {
       else if let feed { input = ["feed":feed,"options":options] }
       else { return }
       albumScope = try JSONSerialization.data(withJSONObject: input)
-    } catch { problem = siteMessage(error) }
+    } catch { problem = siteMessage(error); problemHint = nil }
   }
 
   private func submit() {
